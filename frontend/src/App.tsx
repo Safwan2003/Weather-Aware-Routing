@@ -1,5 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useMobile, useSheet, type Snap } from "./hooks/useSheet";
+import { PeekBar } from "./components/PeekBar";
 import { analyze, fetchHeatmap } from "./api/client";
 import type { AnalyzeRequest } from "./api/types";
 import { CheckpointTable } from "./components/CheckpointTable";
@@ -23,6 +25,9 @@ export default function App() {
   const [formOpen, setFormOpen] = useState(true);
   const [tab, setTab] = useState<"routes" | "checkpoints">("routes");
   const [dockOpen, setDockOpen] = useState(true);
+  const mobile = useMobile();
+  const [snap, setSnap] = useState<Snap>("half");
+  const sheet = useSheet(snap, setSnap);
 
   const heat = useMutation({ mutationFn: fetchHeatmap });
   const trip = useMutation({
@@ -31,8 +36,11 @@ export default function App() {
       heat.reset();
       setHour(0);
       setHover(null);
+      setSnap("peek"); // show the map with the routes first
     },
+    onError: () => setSnap("half"),
     onSuccess: (res) => {
+      setSnap("peek");
       setSelectedId(res.recommended_route_id);
       setFormOpen(false);
       setTab("routes");
@@ -43,11 +51,40 @@ export default function App() {
   const result = trip.data ?? null;
   const selected = result?.routes.find((r) => r.id === selectedId) ?? null;
   const best = result?.routes.find((r) => r.recommended) ?? null;
+  useEffect(() => {
+    document.documentElement.classList.toggle("is-mobile", mobile);
+  }, [mobile]);
   const routes = result ? [...result.routes].sort((a, b) => a.rank - b.rank) : [];
 
+  const dockContent = result && (
+    <div className="dock-body">
+      <TripStrip result={result} selectedId={selectedId} onSelect={setSelectedId} hover={hover} onHover={setHover} />
+      <div className="forecast">
+        <div className="dock-head">
+          <h3>Corridor forecast</h3>
+          <label className="toggle">
+            <input type="checkbox" checked={showHeat} onChange={(e) => setShowHeat(e.target.checked)} /> Heatmap
+          </label>
+        </div>
+        {heat.isError ? (
+          <div className="alert">Heatmap unavailable: {heat.error.message}</div>
+        ) : (
+          <ForecastSlider start={result.departure} hours={heat.data?.hours ?? 49} value={hour} onChange={setHour} loading={heat.isPending || !heat.data} data={heat.data ?? null} />
+        )}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="app">
-      <aside className="side">
+    <div className={`app ${result ? "has-result" : ""}`}>
+      <aside className="side" ref={sheet.ref} style={mobile ? sheet.style : undefined}>
+        {mobile && (
+          <div className="sheet-head" {...sheet.handlers}>
+            <span className="grabber" />
+            {best && !trip.isPending && snap === "peek" && <PeekBar route={best} />}
+            {trip.isPending && <div className="peek"><span className="spinner" /> Building routes…</div>}
+          </div>
+        )}
         <header className="brand">
           <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
             <rect width="34" height="34" rx="9" fill="var(--chalk)" />
@@ -62,7 +99,7 @@ export default function App() {
           <ThemeToggle />
         </header>
 
-        {result && !formOpen && <TripSummary result={result} onEdit={() => setFormOpen(true)} />}
+        {result && !formOpen && <TripSummary result={result} onEdit={() => { setFormOpen(true); if (mobile) setSnap("full"); }} />}
         <div className="collapse" data-open={formOpen}>
           <div>
             <TripForm onSubmit={(r) => trip.mutate(r)} busy={trip.isPending} />
@@ -92,6 +129,7 @@ export default function App() {
                 <RouteCard key={r.id} route={r} best={best} index={result.routes.indexOf(r)} selected={r.id === selectedId} onSelect={() => setSelectedId(r.id)} />
               ))}
             {tab === "checkpoints" && selected && <CheckpointTable route={selected} />}
+            {mobile && <div className="mdock">{dockContent}</div>}
           </>
         )}
       </aside>
@@ -99,32 +137,15 @@ export default function App() {
       <main className="stage">
         <MapView result={result} selectedId={selectedId} onSelect={setSelectedId} heatmap={heat.data ?? null} hour={hour} showHeat={showHeat} hover={hover} />
         <Legend />
-        {!result && !trip.isPending && <div className="map-hint">Plan a trip to see three truck routes, weather at every checkpoint and a 48-hour heatmap.</div>}
+        {!result && !trip.isPending && !mobile && <div className="map-hint">Plan a trip to see three truck routes, weather at every checkpoint and a 48-hour heatmap.</div>}
         {trip.isPending && <div className="busy"><span className="spinner" />Building routes and reading forecasts…</div>}
 
-        {result && (
+        {result && !mobile && (
           <section className={`dock ${dockOpen ? "" : "min"}`}>
             <button className="dock-toggle" onClick={() => setDockOpen((o) => !o)} aria-expanded={dockOpen} aria-label="Toggle dock">
               <span />
             </button>
-            {dockOpen && (
-              <div className="dock-body">
-                <TripStrip result={result} selectedId={selectedId} onSelect={setSelectedId} hover={hover} onHover={setHover} />
-                <div className="forecast">
-                  <div className="dock-head">
-                    <h3>Corridor forecast</h3>
-                    <label className="toggle">
-                      <input type="checkbox" checked={showHeat} onChange={(e) => setShowHeat(e.target.checked)} /> Heatmap
-                    </label>
-                  </div>
-                  {heat.isError ? (
-                    <div className="alert">Heatmap unavailable: {heat.error.message}</div>
-                  ) : (
-                    <ForecastSlider start={result.departure} hours={heat.data?.hours ?? 49} value={hour} onChange={setHour} loading={heat.isPending || !heat.data} data={heat.data ?? null} />
-                  )}
-                </div>
-              </div>
-            )}
+            {dockOpen && dockContent}
           </section>
         )}
       </main>

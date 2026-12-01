@@ -17,7 +17,7 @@ function FitBounds({ result }: { result: AnalyzeResponse | null }) {
   useEffect(() => {
     if (!result) return;
     const pts = result.routes.flatMap((r) => r.geometry);
-    if (pts.length) map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [50, 70], paddingBottomRight: [50, window.innerWidth < 1100 ? 300 : 250] });
+    if (pts.length) map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [window.innerWidth < 860 ? 24 : 480, window.innerWidth < 860 ? 84 : 70], paddingBottomRight: [window.innerWidth < 860 ? 24 : 50, window.innerWidth < 860 ? 200 : window.innerWidth < 1100 ? 300 : 250] });
   }, [map, result]);
   return null;
 }
@@ -78,7 +78,7 @@ export function MapView({ result, selectedId, onSelect, heatmap, hour, showHeat,
       />
       <FitBounds result={result} />
       <DrawIn result={result} />
-      <ZoomControl position="topleft" />
+      <ZoomControl position="topright" />
       {showHeat && <HeatLayer data={heatmap} hour={hour} />}
 
       {result?.routes.map((route, i) => {
