@@ -1,1 +1,3 @@
-{}
+{
+  "functions": { "api/[...all].py": { "maxDuration": 60 } }
+}

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -23,6 +24,10 @@ GRID = 1                    # decimals kept on lat/lon (0.1°, matches model res
 MAX_FORECAST_DAYS = 15
 MAX_PAST_DAYS = 30
 _session = requests.Session()
+
+RETRY_STATUSES = {429, 500, 502, 503, 504}
+MAX_ATTEMPTS = 3
+MAX_BACKOFF_S = 4.0
 
 
 @dataclass(frozen=True)
@@ -53,6 +58,31 @@ def check_range(start: datetime, end: datetime) -> None:
             "choose an earlier departure or a shorter trip.")
 
 
+def _get_with_retry(params: dict) -> requests.Response:
+    """GET with exponential backoff on rate limits and transient upstream failures."""
+    delay = 1.0
+    last: requests.Response | None = None
+    for attempt in range(MAX_ATTEMPTS):
+        try:
+            resp = _session.get(settings.OPEN_METEO_URL, params=params, timeout=settings.HTTP_TIMEOUT)
+        except requests.RequestException as exc:
+            log.warning("weather request failed (%s), attempt %d", exc.__class__.__name__, attempt + 1)
+            resp = None
+        else:
+            if resp.status_code not in RETRY_STATUSES:
+                return resp
+            last = resp
+        if attempt < MAX_ATTEMPTS - 1:
+            wait = delay
+            if resp is not None and resp.headers.get("Retry-After", "").isdigit():
+                wait = max(wait, float(resp.headers["Retry-After"]))
+            time.sleep(min(wait, MAX_BACKOFF_S))
+            delay *= 2
+    if last is not None and last.status_code == 429:
+        raise UpstreamError("The weather service is busy right now. Please wait a minute and try again.")
+    raise UpstreamError("The weather service is not responding. Please try again shortly.")
+
+
 def _fetch_chunk(points: Sequence[tuple[float, float]], d0: date, d1: date) -> list[dict]:
     params = {
         "latitude": ",".join(f"{p[0]:.1f}" for p in points),
@@ -61,14 +91,11 @@ def _fetch_chunk(points: Sequence[tuple[float, float]], d0: date, d1: date) -> l
         "wind_speed_unit": "mph", "precipitation_unit": "inch",
         "timezone": "UTC", "start_date": d0.isoformat(), "end_date": d1.isoformat(),
     }
-    try:
-        resp = _session.get(settings.OPEN_METEO_URL, params=params, timeout=settings.HTTP_TIMEOUT)
-    except requests.RequestException as exc:
-        raise UpstreamError(f"Weather service unreachable: {exc.__class__.__name__}") from exc
+    resp = _get_with_retry(params)
     if resp.status_code == 400:
         raise ForecastRangeError("Weather service rejected the requested time range.")
     if not resp.ok:
-        raise UpstreamError(f"Weather service returned HTTP {resp.status_code}.")
+        raise UpstreamError("The weather service returned an unexpected response. Please try again.")
     data = resp.json()
     return data if isinstance(data, list) else [data]
 

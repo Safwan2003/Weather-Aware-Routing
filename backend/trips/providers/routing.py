@@ -23,6 +23,8 @@ log = logging.getLogger(__name__)
 TARGET_ROUTES = 3
 MIN_DISTINCT_M = 3_000          # paths closer than this (mean) are "the same route"
 MIN_DISTANCE_DELTA = 0.02       # …unless lengths differ by >2 %
+MAX_DURATION_RATIO = 1.6        # drop routes slower than this multiple of the fastest
+MAX_DISTANCE_RATIO = 1.5        # …or longer than this multiple of the shortest
 _session = requests.Session()
 
 LB_PER_TONNE = 2204.62
@@ -140,6 +142,15 @@ def _parse(route: dict) -> RouteGeometry:
     return RouteGeometry(coords, cumulative(dists), cumulative(times))
 
 
+def _drop_detours(routes: Sequence[RouteGeometry]) -> list[RouteGeometry]:
+    """Remove routes that are impractically slower or longer than the best alternative."""
+    if not routes:
+        return []
+    fastest = min(r.duration_s for r in routes)
+    shortest = min(r.distance_m for r in routes)
+    return [r for r in routes if r.duration_s <= fastest * MAX_DURATION_RATIO and r.distance_m <= shortest * MAX_DISTANCE_RATIO]
+
+
 def _is_new(candidate: RouteGeometry, existing: Sequence[RouteGeometry]) -> bool:
     for e in existing:
         close = path_similarity_m(candidate.coords, e.coords) < MIN_DISTINCT_M
@@ -188,6 +199,7 @@ def _finish(origin, destination, routes, call, warnings):
     for r in routes:
         if _is_new(r, distinct):
             distinct.append(r)
+    distinct = _drop_detours(distinct)
 
     if len(distinct) < TARGET_ROUTES:
         # Force diversity: route via points pushed to either side of the midpoint.
@@ -203,13 +215,10 @@ def _finish(origin, destination, routes, call, warnings):
 
         with ThreadPoolExecutor(max_workers=len(vias)) as pool:
             extras = list(pool.map(via_route, vias))
-        base = distinct[0].distance_m
         for r in extras:
             if r is None or len(distinct) >= TARGET_ROUTES:
                 continue
-            if r.distance_m > base * 1.6:  # absurd detour
-                continue
-            if _is_new(r, distinct):
+            if _is_new(r, distinct) and any(x is r for x in _drop_detours(distinct + [r])):
                 distinct.append(r)
 
     if len(distinct) < TARGET_ROUTES:

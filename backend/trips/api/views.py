@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from django.conf import settings
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 
 from .. import analysis as svc
@@ -9,6 +9,7 @@ from ..domain.risk import Level
 from ..errors import TripError
 from ..providers import geocoding
 from ..providers.routing import TRACTOR_TRAILER_TARE_LB
+from .throttles import AnalyzeThrottle, GeocodeThrottle, HeatmapThrottle
 from .serializers import AnalyzeRequest, HeatmapRequest
 
 LEVELS = [lv.label for lv in Level]
@@ -47,6 +48,7 @@ def _error(exc: TripError) -> Response:
 
 
 @api_view(["GET"])
+@throttle_classes([GeocodeThrottle])
 def geocode(request):
     try:
         places = geocoding.search(request.query_params.get("q", ""))
@@ -56,6 +58,7 @@ def geocode(request):
 
 
 @api_view(["POST"])
+@throttle_classes([AnalyzeThrottle])
 def analyze(request):
     ser = AnalyzeRequest(data=request.data)
     try:
@@ -69,7 +72,7 @@ def analyze(request):
         "origin": {"lat": d["origin"].lat, "lon": d["origin"].lon, "label": d["origin"].label},
         "destination": {"lat": d["destination"].lat, "lon": d["destination"].lon, "label": d["destination"].label},
         "departure": _iso(d["departure"]), "load_lbs": d["load_lbs"],
-        "interval_miles": d["interval_miles"], "levels": LEVELS,
+        "interval_miles": result.interval_miles, "requested_interval_miles": d["interval_miles"], "levels": LEVELS,
         "routes": [_route_json(r) for r in result.routes],
         "recommended_route_id": result.recommended_id,
         "corridor_points": [[round(a, 4), round(b, 4)] for a, b in result.corridor_points],
@@ -82,6 +85,7 @@ def analyze(request):
 
 
 @api_view(["POST"])
+@throttle_classes([HeatmapThrottle])
 def heatmap(request):
     ser = HeatmapRequest(data=request.data)
     try:

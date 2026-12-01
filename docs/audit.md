@@ -2,6 +2,32 @@
 
 Method: code review, a live probe of the deployed API, and browser tests of the deployed app on desktop and mobile widths. "Verified" means observed, not assumed.
 
+## Status after the fix pass
+
+Fixed, verified on the live deployment:
+
+| # | What changed | How it was verified |
+|---|--------------|---------------------|
+| 1 | Weather requests retry with backoff (honouring `Retry-After`); very long trips widen the checkpoint spacing (Seattle→Miami at 10 mi: 335 → 134 checkpoints per route) | Live run: 3,363-mile trip returned in 5.2 s with no 429; unit tests for retry/give-up/network errors |
+| 2 | CORS is pinned to the frontend origin; localhost is allowed only in debug; allowed hosts narrowed to the API host | Live preflight: evil origin and localhost blocked, frontend origin allowed |
+| 3 | Per-client rate limits (analyze 20/min, heatmap 30/min, geocode 60/min) | Live: 70 geocode calls gave 60 × 200 and 10 × 429; unit test |
+| 6 | Friendly messages instead of "HTTP 429"; a "Try again" button on the error banner | Unit tests assert no status codes leak; UI wired to the last request |
+| 7 | Detours capped at 1.6× duration / 1.5× distance (LA→Phoenix worst route 754 → 574 min) | Live run; unit test |
+| 9 | Overweight loads get a clear warning (gross over 80,000 lb) | Live run with 120,000 lb; unit tests |
+| 13 | The verdict shows time-zone abbreviations | Seen in the live app (`GMT+5`) |
+| 17 | Trip Strip ribbons are focusable sliders (arrow keys, Home/End) with ARIA values | Checked in Chrome (3 sliders, `tabindex=0`) |
+| 18 | Faint "Low" heat, legend and forecast key | Seen in the live app |
+| 19 | Departure input limited to now → 14 days, with an inline message | Checked in Chrome (`min`/`max` set); unit test |
+| 23 | GitHub Actions workflow runs backend tests and the frontend tests and build | Added in `.github/workflows/ci.yml` |
+
+Still open (lower risk, not in this pass):
+
+- **#3 (partly):** limits use a per-instance cache, so they blunt bursts but are not a global cap. A hard cap needs an edge firewall or a shared cache.
+- **#4, #5:** public geocoding, routing and weather services are still shared free endpoints; a persistent cache and paid or self-hosted services are the production answer.
+- **#8, #10, #11, #12, #14, #15:** ranking tolerance, hours of service and weather slow-downs, between-checkpoint sampling, gusts, car fallback beyond ~930 mi, forecast-confidence note.
+- **#16:** real-device test of the mobile swipe; theme toggle while the sheet is collapsed.
+- **#20, #21, #22, #24:** shareable URL and export, vector basemap, hover re-render cost, error tracking. Lint and end-to-end tests are also not yet added.
+
 ## What checked out
 
 | Area | Evidence |

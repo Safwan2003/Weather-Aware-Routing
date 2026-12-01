@@ -1,6 +1,6 @@
 import type { Route } from "../api/types";
 import { useCountUp } from "../hooks/useCountUp";
-import { formatTime } from "../lib/format";
+import { formatTimeTz } from "../lib/format";
 import { peaks, statusFor } from "../lib/route";
 import { ROUTE_COLORS } from "./MapView";
 import { Stamp } from "./Stamp";
@@ -50,12 +50,12 @@ export function Verdict({ route, departure }: { route: Route; departure: string 
       <div className="v-line" aria-label="Departure to arrival">
         <span>
           <small>Depart</small>
-          {formatTime(departure)}
+          {formatTimeTz(departure)}
         </span>
         <i />
         <span>
           <small>Arrive</small>
-          {formatTime(route.arrival)}
+          {formatTimeTz(route.arrival)}
         </span>
       </div>
       <p className="peaks">

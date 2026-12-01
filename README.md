@@ -88,11 +88,11 @@ backend/                  Django + DRF (stateless, no database)
     providers/            I/O: routing (Valhalla/OSRM) · weather (Open-Meteo) · geocoding (Nominatim)
     api/                  serializers · views · error handler
     analysis.py           orchestrator
-    tests/                39 tests (threshold edges, ETA, ranking, polyline parsing, API)
+    tests/                49 tests (threshold edges, ETA, ranking, polyline parsing, retry, rate limits, API)
 frontend/                 React 18 + TypeScript + Vite + Leaflet
   src/components/         TripForm · MapView · HeatLayer · TruckLayer · Verdict · TripStrip · ForecastSlider · …
   src/hooks/              useSheet (bottom sheet) · useCountUp · useDebounced
-  src/lib/                risk colours · route helpers · formatting (7 tests)
+  src/lib/                risk colours · route helpers · formatting (8 tests)
 docs/                     requirement.md · research.md · plan.md · audit.md · assignment.pdf · screenshots
 ```
 
@@ -103,7 +103,7 @@ docs/                     requirement.md · research.md · plan.md · audit.md �
 cd backend && python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 DJANGO_DEBUG=1 python manage.py runserver
-DJANGO_DEBUG=1 python manage.py test          # 39 tests
+DJANGO_DEBUG=1 python manage.py test          # 49 tests
 
 # frontend (http://localhost:5173, proxies /api to :8000)
 cd frontend && npm install && npm run dev
@@ -131,15 +131,25 @@ No API keys are needed: Valhalla, OSRM, Open-Meteo and Nominatim are free public
 - **Batched weather.** All checkpoints (and the heatmap grid) go into a few Open-Meteo requests, de-duplicated on a 0.1° grid and cached for 15 min. Spot-check: the app's wind value at a checkpoint matched Open-Meteo queried directly for the same hour (7.2 mph).
 - **Pure domain core.** All decisions live in `trips/domain` with no I/O, so they are unit-tested without mocks.
 
+## Reliability and security
+
+- CORS is pinned to the frontend origin and allowed hosts are restricted.
+- Per-client rate limits: analyze 20/min, heatmap 30/min, geocode 60/min.
+- Weather calls retry with exponential backoff; upstream errors reach the user as plain messages with a *Try again* button.
+- Long trips widen the checkpoint spacing automatically (max 150 checkpoints per route) and say so.
+- Overweight loads (gross over 80,000 lb) show a warning.
+- CI runs the backend and frontend tests on every push (`.github/workflows/ci.yml`).
+
 ## Known limits
 
 The full audit, with severity and recommended fixes, is in [docs/audit.md](docs/audit.md). The main ones:
 
-- The free public weather API rate-limits (HTTP 429) after very large requests; there is no retry or persistent cache yet.
+- Weather requests retry with backoff and long trips use wider checkpoint spacing, but there is no persistent cache; the free public services are shared and best-effort.
+- Rate limits are per server instance (they blunt bursts, not a global cap).
 - Trips over ~930 mi use car routing (public Valhalla distance cap); self-host Valhalla (`VALHALLA_URL`) to remove the limit.
 - ETAs are drive time only: no hours-of-service breaks, traffic or weather slow-downs.
 - Times are shown in the browser's time zone, and forecasts reach ~15 days.
 
 ## Deploy
 
-Both halves are deployed on Vercel: the frontend from `frontend/` and the Django API from `backend/` (`backend/api/[...all].py` exposes the WSGI app as a Python function). Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and `CORS_ALLOWED_ORIGINS` (or `CORS_ALLOWED_ORIGIN_REGEXES`) on the API project, and `VITE_API_URL` on the frontend project. `backend/render.yaml` is an alternative for Render.
+Both halves are deployed on Vercel: the frontend from `frontend/` and the Django API from `backend/` (`backend/api/[...all].py` exposes the WSGI app as a Python function). Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and `CORS_ALLOWED_ORIGINS` (or an exact-match `CORS_ALLOWED_ORIGIN_REGEXES`) on the API project, and `VITE_API_URL` on the frontend project. `backend/render.yaml` is an alternative for Render.

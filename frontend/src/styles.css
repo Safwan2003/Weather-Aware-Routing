@@ -313,3 +313,7 @@ html, body { overscroll-behavior: none; }
 @media (max-width: 860px) { .legend-note { display: none; } .legend-title { display: none; } }
 @media (min-width: 861px) { .legend { max-width: 372px; border-radius: 16px; gap: 6px 12px; } .legend-note { line-height: 1.35; } }
 @media (min-width: 861px) { .legend { max-width: 460px; } .leaflet-top.leaflet-right { margin-top: 84px; } }
+
+.field-error { margin: 0; color: var(--danger); font: 500 12px var(--mono); }
+.retry { margin-left: 10px; padding: 3px 12px; border-radius: 99px; border: 1px solid currentColor; background: transparent; color: inherit; font: 600 12px var(--mono); cursor: pointer; }
+.rb-track:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }

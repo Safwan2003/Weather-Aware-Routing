@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AnalyzeRequest } from "../api/types";
-import { defaultDeparture, localInputToIso } from "../lib/format";
+import { defaultDeparture, departureBounds, localInputToIso } from "../lib/format";
 import { PlaceInput, type PlaceValue } from "./PlaceInput";
 
 const INTERVALS = [10, 25, 50] as const;
@@ -12,7 +12,9 @@ export function TripForm({ onSubmit, busy }: { onSubmit: (r: AnalyzeRequest) => 
   const [load, setLoad] = useState("42000");
   const [interval, setInterval] = useState<(typeof INTERVALS)[number]>(25);
 
-  const valid = origin.text.trim() && dest.text.trim() && departure && Number(load) >= 0 && load !== "";
+  const bounds = departureBounds();
+  const inWindow = departure >= bounds.min && departure <= bounds.max;
+  const valid = origin.text.trim() && dest.text.trim() && departure && inWindow && Number(load) >= 0 && load !== "";
 
   return (
     <form
@@ -35,7 +37,7 @@ export function TripForm({ onSubmit, busy }: { onSubmit: (r: AnalyzeRequest) => 
       <div className="row">
         <div className="field">
           <label htmlFor="dep">Departure</label>
-          <input id="dep" type="datetime-local" value={departure} onChange={(e) => setDeparture(e.target.value)} required />
+          <input id="dep" type="datetime-local" min={departureBounds().min} max={departureBounds().max} value={departure} onChange={(e) => setDeparture(e.target.value)} required />
         </div>
         <div className="field">
           <label htmlFor="load">Load (lb)</label>
@@ -52,6 +54,7 @@ export function TripForm({ onSubmit, busy }: { onSubmit: (r: AnalyzeRequest) => 
           ))}
         </div>
       </div>
+      {departure && !inWindow && <p className="field-error" role="alert">Pick a departure from now up to 14 days ahead; forecasts do not reach further.</p>}
       <button className="primary" type="submit" disabled={!valid || busy}>
         {busy ? "Analyzing routes…" : "Find safest route"}
       </button>

@@ -70,8 +70,23 @@ function Ribbon({ route, index, maxMi, selected, onSelect, hover, onHover }: { r
         onPointerDown={(e) => move(e.clientX)}
         onPointerLeave={() => onHover(null)}
         onClick={() => onSelect(route.id)}
-        role="img"
+        onKeyDown={(e) => {
+          const step = maxMi / 40;
+          const cur = hover?.mile ?? 0;
+          const next = e.key === "ArrowRight" ? cur + step : e.key === "ArrowLeft" ? cur - step : e.key === "Home" ? 0 : e.key === "End" ? route.distance_miles : null;
+          if (next === null) return;
+          e.preventDefault();
+          onHover({ routeId: route.id, mile: Math.min(route.distance_miles, Math.max(0, next)) });
+        }}
+        onFocus={() => !hover && onHover({ routeId: route.id, mile: 0 })}
+        onBlur={() => onHover(null)}
+        tabIndex={0}
+        role="slider"
         aria-label={`${route.name} risk by mile`}
+        aria-valuemin={0}
+        aria-valuemax={Math.round(route.distance_miles)}
+        aria-valuenow={Math.round(hover?.mile ?? 0)}
+        aria-valuetext={cp ? `Mile ${Math.round(cp.mile)}, ${cp.level_name} risk` : undefined}
       >
         <div className="rb-fill" style={{ width: `${(route.distance_miles / maxMi) * 100}%` }}>
           {route.checkpoints.filter((c) => c.segment_miles > 0).map((c) => (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { colorAt } from "./risk";
-import { defaultDeparture, formatDuration } from "./format";
+import { defaultDeparture, departureBounds, formatDuration } from "./format";
 
 describe("format", () => {
   it("formats durations", () => {
@@ -9,6 +9,14 @@ describe("format", () => {
   });
   it("default departure is the next whole hour", () => {
     expect(defaultDeparture(new Date(2026, 11, 2, 8, 20))).toBe("2026-12-02T09:00");
+  });
+});
+
+describe("departureBounds", () => {
+  it("spans the current hour to 14 days ahead", () => {
+    const b = departureBounds(new Date(2026, 11, 1, 10, 25));
+    expect(b.min).toBe("2026-12-01T10:00");
+    expect(b.max).toBe("2026-12-15T10:25");
   });
 });
 

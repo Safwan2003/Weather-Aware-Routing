@@ -29,3 +29,21 @@ export function defaultDeparture(now = new Date()): string {
   const pad = (n: number) => n.toString().padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`;
 }
+
+const pad = (n: number) => n.toString().padStart(2, "0");
+const toInput = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/** Allowed departure window for the form: the current hour up to 14 days ahead (forecast limit minus trip time). */
+export function departureBounds(now = new Date()): { min: string; max: string } {
+  const start = new Date(now);
+  start.setMinutes(0, 0, 0);
+  const end = new Date(now.getTime() + 14 * 86_400_000);
+  return { min: toInput(start), max: toInput(end) };
+}
+
+/** Like formatTime, with the browser's time-zone abbreviation. */
+export function formatTimeTz(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, {
+    weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  });
+}

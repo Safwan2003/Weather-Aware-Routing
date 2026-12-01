@@ -33,7 +33,8 @@ USE_TZ = True
 TIME_ZONE = "UTC"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+# Local dev origins only when DEBUG; production must list its frontend explicitly.
+CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173" if DEBUG else "")
 CORS_ALLOWED_ORIGIN_REGEXES = env_list("CORS_ALLOWED_ORIGIN_REGEXES")
 
 REST_FRAMEWORK = {
@@ -43,6 +44,14 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "trips.api.handlers.exception_handler",
+    # Per-client limits. The cache is per server instance, so this blunts bursts rather than
+    # guaranteeing a global cap; use an edge firewall / shared cache for a hard limit.
+    "DEFAULT_THROTTLE_RATES": {
+        "analyze": os.environ.get("THROTTLE_ANALYZE", "20/min"),
+        "heatmap": os.environ.get("THROTTLE_HEATMAP", "30/min"),
+        "geocode": os.environ.get("THROTTLE_GEOCODE", "60/min"),
+    },
+    "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "1")),
 }
 
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

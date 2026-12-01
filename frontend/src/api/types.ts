@@ -53,6 +53,7 @@ export interface AnalyzeResponse {
   departure: string;
   load_lbs: number;
   interval_miles: number;
+  requested_interval_miles: number;
   levels: string[];
   routes: Route[];
   recommended_route_id: string;

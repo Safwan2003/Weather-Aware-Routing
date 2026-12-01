@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMobile, useSheet, type Snap } from "./hooks/useSheet";
 import { PeekBar } from "./components/PeekBar";
 import { analyze, fetchHeatmap } from "./api/client";
@@ -25,13 +25,17 @@ export default function App() {
   const [formOpen, setFormOpen] = useState(true);
   const [tab, setTab] = useState<"routes" | "checkpoints">("routes");
   const [dockOpen, setDockOpen] = useState(true);
+  const lastRequest = useRef<AnalyzeRequest | null>(null);
   const mobile = useMobile();
   const [snap, setSnap] = useState<Snap>("half");
   const sheet = useSheet(snap, setSnap);
 
   const heat = useMutation({ mutationFn: fetchHeatmap });
   const trip = useMutation({
-    mutationFn: (req: AnalyzeRequest) => analyze(req),
+    mutationFn: (req: AnalyzeRequest) => {
+      lastRequest.current = req;
+      return analyze(req);
+    },
     onMutate: () => {
       heat.reset();
       setHour(0);
@@ -106,7 +110,12 @@ export default function App() {
           </div>
         </div>
 
-        {trip.isError && <div className="alert" role="alert">{trip.error.message}</div>}
+        {trip.isError && (
+          <div className="alert" role="alert">
+            {trip.error.message}
+            <button className="retry" onClick={() => lastRequest.current && trip.mutate(lastRequest.current)}>Try again</button>
+          </div>
+        )}
         {result?.warnings.map((w) => (
           <div className="alert warn" key={w}>{w}</div>
         ))}

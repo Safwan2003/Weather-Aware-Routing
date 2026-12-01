@@ -1,6 +1,7 @@
 """Orchestrates one trip analysis: routes -> checkpoints -> weather -> risk -> ranking."""
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Sequence
@@ -13,7 +14,10 @@ from .domain.risk import Level, assess
 from .domain.sampling import build_checkpoints, nearest_hour_utc
 from .providers import routing as routing_provider
 from .providers import weather as weather_provider
+from .providers.routing import TRACTOR_TRAILER_TARE_LB
 
+MAX_CHECKPOINTS_PER_ROUTE = 150   # keeps long trips fast and inside weather-API limits
+LEGAL_GROSS_LBS = 80_000          # US federal gross vehicle weight limit
 ROUTE_NAMES = ("Route A", "Route B", "Route C")
 
 
@@ -41,6 +45,18 @@ class Analysis:
     corridor_points: list[LatLon]
     warnings: list[str]
     routing_profile: str = "truck"
+    interval_miles: int = 25
+
+
+def effective_interval(geoms: Sequence[RouteGeometry], requested: int, warnings: list[str]) -> int:
+    """Widen the checkpoint spacing on very long trips so the request stays bounded."""
+    longest = max(g.distance_m for g in geoms) / METERS_PER_MILE
+    if longest / requested <= MAX_CHECKPOINTS_PER_ROUTE:
+        return requested
+    widened = int(math.ceil(longest / MAX_CHECKPOINTS_PER_ROUTE / 5) * 5)
+    warnings.append(f"Checkpoint spacing was widened from {requested} to {widened} miles to keep this "
+                    f"{round(longest):,}-mile trip fast and within weather-service limits.")
+    return widened
 
 
 def apply_weather(checkpoints: Sequence[Checkpoint], series, load_lbs: float) -> None:
@@ -57,6 +73,12 @@ def analyze(origin: Place, destination: Place, departure: datetime, load_lbs: fl
     get_routes = get_routes or routing_provider.get_routes
     fetch_hourly = fetch_hourly or weather_provider.fetch_hourly
     geoms, warnings, profile = get_routes(origin, destination, load_lbs)
+
+    interval_miles = effective_interval(geoms, interval_miles, warnings)
+    gross = load_lbs + TRACTOR_TRAILER_TARE_LB
+    if gross > LEGAL_GROSS_LBS:
+        warnings.append(f"Estimated gross weight {round(gross):,} lb is over the {LEGAL_GROSS_LBS:,} lb federal limit. "
+                        "An overweight permit and a restricted route are likely required.")
 
     per_route = [build_checkpoints(g, departure, interval_miles) for g in geoms]
 
@@ -87,7 +109,7 @@ def analyze(origin: Place, destination: Place, departure: datetime, load_lbs: fl
         warnings.append("Every route crosses a No Travel zone at the planned time. "
                         "Consider a different departure time.")
 
-    return Analysis(results, best.id, hm.corridor_points([r.geometry for r in results]), warnings, profile)
+    return Analysis(results, best.id, hm.corridor_points([r.geometry for r in results]), warnings, profile, interval_miles)
 
 
 def heatmap_levels(points: Sequence[LatLon], start: datetime, load_lbs: float,
