@@ -76,7 +76,7 @@ export default function App() {
   );
 
   return (
-    <div className={`app ${result ? "has-result" : ""}`}>
+    <div className={`app ${result ? "has-result" : ""} snap-${snap}`}>
       <aside className="side" ref={sheet.ref} style={mobile ? sheet.style : undefined}>
         {mobile && (
           <div className="sheet-head" {...sheet.handlers}>

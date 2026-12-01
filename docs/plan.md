@@ -98,17 +98,17 @@ Weather-Aware-Routing/
 
 ## 5. Work breakdown
 
-- [ ] T1 Domain: `risk.py` + boundary tests (every threshold edge, each load rule)
-- [ ] T2 Domain: `geometry.py`, `sampling.py` + tests (interpolation, ETA monotonic, last checkpoint)
-- [ ] T3 Domain: `recommend.py` + tests (ordering, tie-break, no-travel blocker)
-- [ ] T4 Providers: OSRM (+via synthesis), Open-Meteo (batch + cache), Nominatim
-- [ ] T5 Orchestrator + DRF API + API tests with fake providers
-- [ ] T6 Domain: `heatmap.py` + endpoint
-- [ ] T7 Frontend scaffold, API client, types
-- [ ] T8 Trip form, route cards, checkpoint table
-- [ ] T9 Map: coloured routes, checkpoint markers/popups, heatmap + slider
-- [ ] T10 README with diagrams, deploy configs, live smoke test
-- [ ] T11 Git: init, commit, push
+- [x] T1 Domain: `risk.py` + boundary tests (every threshold edge, each load rule)
+- [x] T2 Domain: `geometry.py`, `sampling.py` + tests (interpolation, ETA monotonic, last checkpoint)
+- [x] T3 Domain: `recommend.py` + tests (ordering, tie-break, no-travel blocker)
+- [x] T4 Providers: OSRM (+via synthesis), Open-Meteo (batch + cache), Nominatim
+- [x] T5 Orchestrator + DRF API + API tests with fake providers
+- [x] T6 Domain: `heatmap.py` + endpoint
+- [x] T7 Frontend scaffold, API client, types
+- [x] T8 Trip form, route cards, checkpoint table
+- [x] T9 Map: coloured routes, checkpoint markers/popups, heatmap + slider
+- [x] T10 README with diagrams, deploy configs, live smoke test
+- [x] T11 Git: init, commit, push
 
 ## 6. Definition of done
 

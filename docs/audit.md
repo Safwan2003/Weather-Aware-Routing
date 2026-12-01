@@ -1,0 +1,68 @@
+# Audit: logic, UI/UX, functionality
+
+Method: code review, a live probe of the deployed API, and browser tests of the deployed app on desktop and mobile widths. "Verified" means observed, not assumed.
+
+## What checked out
+
+| Area | Evidence |
+|------|----------|
+| Weather correctness | A checkpoint's wind at its ETA hour (7.2 mph) matched Open-Meteo queried directly for the same hour |
+| Risk rules | 39 backend tests cover every threshold edge and each load rule |
+| Edge cases | Short trip (Chicago→Evanston, 3 routes), departure 3 days ago, departure +14 days: all handled |
+| Dependencies | `npm audit` reports 0 vulnerabilities |
+| Repository hygiene | No secrets or tokens tracked; GitHub lists a single contributor; no attribution trailers |
+| Latency | API health ~0.45 s; a typical analysis 1–7 s |
+
+## Findings and recommended fixes
+
+Severity: **High** = can break the product or exposes it; **Medium** = wrong or misleading in some cases; **Low** = polish.
+
+### Reliability and security
+
+| # | Sev | Finding | Fix |
+|---|-----|---------|-----|
+| 1 | High | **Weather rate limit.** Seattle→Miami at 10 mi (about 1,000 checkpoints) triggered Open-Meteo HTTP 429; the next requests from the shared server IP failed with 502 until it cleared. No retry, no persistent cache. | Retry with backoff and `Retry-After`; coarser sampling grid; adaptive interval for long trips; persistent cache (KV/Redis); own Open-Meteo key or self-host |
+| 2 | High | **CORS allows any `*.vercel.app` origin** (verified: an arbitrary `evil-site.vercel.app` origin was echoed back). | Pin `CORS_ALLOWED_ORIGINS` to the frontend URL |
+| 3 | High | **No abuse protection.** One public POST fans out to many upstream calls. | Rate limiting (edge firewall or shared-store throttles); cap checkpoints per request |
+| 4 | Medium | Public Nominatim/OSRM/Valhalla/Open-Meteo are used from shared serverless IPs, against fair-use terms for production. | Paid or self-hosted instances; keep attribution |
+| 5 | Medium | The in-memory cache is per serverless instance, so it rarely hits. | Shared cache (see #1) |
+| 6 | Low | Raw upstream messages ("HTTP 429") reach the user. | Friendly copy plus a Retry button |
+
+### Logic
+
+| # | Sev | Finding | Fix |
+|---|-----|---------|-----|
+| 7 | Medium | **Impractical detour routes.** LA→Phoenix returned alternatives of 435 mi / 556 min and 569 mi / 754 min against a 374 mi / 383 min best (up to 2× the time). | Cap synthesised detours (about 1.3× duration), label them "detour" |
+| 8 | Medium | **Pure lexicographic ranking** lets a much slower route win on a tiny risk difference (0.1 mi tolerance only). | Add tolerance bands and show the time cost of the safer pick |
+| 9 | Medium | **Overweight loads accepted silently** (120,000 lb load = 153,000 lb gross against an 80,000 lb legal limit). | Validate and warn; expose truck height/axles/hazmat in the form |
+| 10 | Medium | **ETAs are drive time only**: no hours-of-service rest, traffic or weather slow-downs (Seattle→Miami shows 58 h with no stops). | Add HOS breaks and weather-based speed factors |
+| 11 | Medium | Weather is read at the start of each segment only; a 50 mi gap can miss a storm cell between checkpoints. | Take the worst of the hours around the segment, or add midpoints |
+| 12 | Low | Sustained wind only; gusts matter for high-profile trucks. | Use `wind_gusts_10m` as an extra signal |
+| 13 | Low | Times use the browser time zone with no label; departure is not in the origin's zone. | Show zone abbreviations; interpret in the origin zone |
+| 14 | Low | Trips over ~930 mi fall back to car routing. | Self-host Valhalla or route in truck segments |
+| 15 | Low | Forecast skill is low beyond ~7 days with no disclaimer. | Show a confidence note for far departures |
+
+### UI/UX
+
+| # | Sev | Finding | Fix |
+|---|-----|---------|-----|
+| 16 | Medium | **Mobile touch swipe is unverified on a real device.** A scripted swipe works (collapsed→full); the sheet drags only from its handle area, and the theme toggle is hidden while collapsed. | Test on real hardware; allow dragging from content at scroll-top; add a toggle to the collapsed state |
+| 17 | Medium | **Keyboard and screen-reader gaps.** Trip Strip ribbons and timeline bars are pointer-only; map markers are not reachable. | Focusable ribbons with arrow-key scrubbing; an accessible summary table |
+| 18 | Medium | The heatmap paints "Low" as a solid green wash, which dominates the map and hides the real signal. | Render Low faintly and emphasise Moderate and above; add a heat legend |
+| 19 | Low | Date input accepts out-of-range values; the server rejects them. | `min`/`max` plus presets (Now, +2 h, tomorrow 6 am) |
+| 20 | Low | No shareable URL, recent trips or export for dispatch. | Encode the trip in the URL; add PDF/CSV export |
+| 21 | Low | Dark mode inverts OSM raster tiles with a CSS filter; labels look soft. | A vector basemap with a native dark style |
+| 22 | Low | Every hover re-renders the whole map layer tree. | Memoise the map, move hover to a ref or context |
+
+### Quality and process
+
+| # | Sev | Finding | Fix |
+|---|-----|---------|-----|
+| 23 | Medium | No CI, linter or formatter; no component or end-to-end tests. | GitHub Actions (tests + build), ruff/eslint, a Playwright smoke test |
+| 24 | Low | No error tracking or upstream health reporting. | Sentry plus an upstream check on `/api/health` |
+
+## Suggested order
+
+1. Pin CORS, add retry/backoff and adaptive sampling, cap detours, warn on overweight, constrain the date input, friendly errors (#1, #2, #6, #7, #9, #19).
+2. Add rate limiting, a shared cache, CI, the keyboard and mobile fixes (#3, #5, #16, #17, #23).
+3. Model hours of service and weather slow-downs, show time zones, make the heatmap quieter (#10, #13, #18).
