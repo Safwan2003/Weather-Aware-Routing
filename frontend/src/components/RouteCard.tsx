@@ -1,7 +1,7 @@
 import type { LevelIndex, Route } from "../api/types";
 import { formatDuration, formatMiles, formatTime } from "../lib/format";
 import { LEVELS, LEVEL_COLORS } from "../lib/risk";
-import { ROUTE_COLORS } from "./MapView";
+import { ROUTE_COLORS, ROUTE_LETTERS } from "./MapView";
 
 interface Props {
   route: Route;
@@ -16,7 +16,7 @@ export function RouteCard({ route, index, selected, onSelect }: Props) {
   return (
     <button className={`card route ${selected ? "selected" : ""}`} style={{ "--i": index } as React.CSSProperties} onClick={onSelect} aria-pressed={selected}>
       <div className="route-head">
-        <span className="swatch" style={{ background: ROUTE_COLORS[index % ROUTE_COLORS.length] }} />
+        <span className="letter" style={{ background: ROUTE_COLORS[index % ROUTE_COLORS.length] }}>{ROUTE_LETTERS[index % 3]}</span>
         <strong>{route.name}</strong>
         {route.recommended && <span className="badge good">Recommended</span>}
         <span className="rank">#{route.rank}</span>

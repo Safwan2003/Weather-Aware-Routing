@@ -6,9 +6,9 @@
 }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-body { font: 14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
+body { font: 14px/1.5 "IBM Plex Sans", system-ui, "Segoe UI", sans-serif; color: var(--ink);
   background: radial-gradient(900px 500px at 0% 0%, #dff1f4 0%, transparent 60%), var(--bg); -webkit-font-smoothing: antialiased; }
-h1 { font-size: 19px; margin: 0; color: #fff; letter-spacing: -.01em; }
+h1 { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 22px; font-weight: 700; margin: 0; color: #fff; letter-spacing: -.01em; }
 h3 { margin: 0 0 8px; font-size: 14px; }
 .muted { color: var(--muted); } .small { font-size: 12px; margin: 8px 0 0; }
 
@@ -47,12 +47,12 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .segmented button:hover { color: var(--ink); }
 .segmented .on { background: #fff; color: var(--brand); box-shadow: 0 2px 8px rgba(15,28,38,.14); }
 .primary { padding: 12px; border: 0; border-radius: 12px; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
-  background: linear-gradient(135deg, var(--accent), #4f46e5); box-shadow: 0 6px 18px rgba(37,99,235,.35);
+  background: var(--accent); box-shadow: 0 6px 18px rgba(37,99,235,.35);
   transition: transform .2s var(--ease), box-shadow .2s, filter .2s; }
 .primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(37,99,235,.45); }
 .primary:active:not(:disabled) { transform: translateY(0) scale(.98); }
 .primary:disabled { filter: saturate(.6); cursor: progress; background-size: 200% 100%; animation: shimmer 1.2s linear infinite;
-  background-image: linear-gradient(90deg, #4b7bec, #818cf8, #4b7bec); }
+  background-image: linear-gradient(90deg, #3b6fe0, #6b93f0, #3b6fe0); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
 .route { text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%; animation-delay: calc(var(--i, 0) * 90ms);
@@ -61,7 +61,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .route.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37,99,235,.18), var(--shadow); }
 .route-head { display: flex; align-items: center; gap: 8px; }
 .route-head .rank { margin-left: auto; color: var(--muted); font-weight: 700; }
-.swatch { width: 12px; height: 12px; border-radius: 4px; }
+.letter { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: #fff; font: 700 12px "IBM Plex Mono", monospace; }
 .badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; color: #fff; }
 .badge.good { background: linear-gradient(135deg, #22b866, #148a4a); animation: pulse 2.4s ease-in-out infinite; }
 @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(31,157,87,.45); } 50% { box-shadow: 0 0 0 7px rgba(31,157,87,0); } }
@@ -125,10 +125,10 @@ tbody tr { transition: background .15s; } tbody tr:hover { background: rgba(37,9
 body { background: #0b6e7f; }
 .side {
   background:
-    radial-gradient(420px 320px at 10% 8%, rgba(99,102,241,.55), transparent 70%),
+    radial-gradient(420px 320px at 10% 8%, rgba(56,189,248,.45), transparent 70%),
     radial-gradient(380px 380px at 95% 40%, rgba(34,211,238,.5), transparent 70%),
     radial-gradient(420px 420px at 15% 95%, rgba(52,211,153,.45), transparent 70%),
-    linear-gradient(160deg, #052f3d, #0b6e7f 60%, #1d4ed8);
+    linear-gradient(160deg, #04222d, #0b5f70 65%, #0e7490);
   background-attachment: local;
 }
 .hero { background: transparent; padding-bottom: 38px; }
@@ -183,6 +183,19 @@ tbody tr:hover { background: rgba(255,255,255,.14); }
 .skel { display: flex; flex-direction: column; gap: 10px; animation-delay: calc(var(--i) * 90ms); }
 .skel i { display: block; height: 14px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,255,255,.15), rgba(255,255,255,.4), rgba(255,255,255,.15));
   background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
-.route-head strong { font-size: 15px; }
+.route-head strong { font-family: "Bricolage Grotesque", sans-serif; font-size: 16px; }
+.stats, th, td, .slider-head span, .slider-scale, .risk-line { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .stats span { background: rgba(255,255,255,.16); padding: 2px 9px; border-radius: 99px; }
-.hero h1::before { content: "🚛 "; }
+
+.route-tag { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--c); color: #fff;
+  font: 700 13px "IBM Plex Mono", monospace; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer; transition: transform .2s var(--ease); }
+.route-tag.on { transform: scale(1.25); }
+.chip-ic { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.2); animation: none; }
+.timeline { display: flex; align-items: flex-end; gap: 2px; height: 34px; margin-bottom: 8px; }
+.timeline i { flex: 1; border-radius: 2px 2px 0 0; opacity: .55; cursor: pointer; transition: opacity .15s, transform .15s; transform-origin: bottom; }
+.timeline i:hover { opacity: .9; }
+.timeline i.now { opacity: 1; outline: 2px solid var(--ink); outline-offset: 1px; }
+.slider input[type=range] { background: rgba(15,28,38,.18); }
+.hero p { font-family: "IBM Plex Sans", sans-serif; }
+
+.stats { font-size: 12px; } .stats span { white-space: nowrap; }

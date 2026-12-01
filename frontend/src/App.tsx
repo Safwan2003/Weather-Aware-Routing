@@ -67,7 +67,7 @@ export default function App() {
               (heat.isError ? (
                 <div className="alert">Heatmap unavailable: {heat.error.message}</div>
               ) : (
-                <ForecastSlider start={result.departure} hours={heat.data?.hours ?? 49} value={hour} onChange={setHour} loading={heat.isPending || !heat.data} />
+                <ForecastSlider start={result.departure} hours={heat.data?.hours ?? 49} value={hour} onChange={setHour} loading={heat.isPending || !heat.data} data={heat.data ?? null} />
               ))}
           </div>
         )}

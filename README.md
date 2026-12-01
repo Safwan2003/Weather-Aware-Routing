@@ -2,6 +2,8 @@
 
 React + Django app that generates **three route options**, samples the **weather at the truck's ETA** every 10/25/50 miles, scores each checkpoint with the Spotter risk and load rules, **recommends the safest route**, and shows a **0–48 h weather heatmap** along the trip corridor.
 
+**Live app:** https://weather-aware-routing-five.vercel.app · **API:** https://weather-routing-api-nine.vercel.app/api/health
+
 ![App screenshot](docs/screenshot.png)
 
 ## How it works
@@ -112,6 +114,8 @@ No API keys are needed: OSRM, Open-Meteo and Nominatim are free public services.
 - Free public APIs are best-effort and rate-limited.
 
 ## Deploy
+
+Both halves are deployed on Vercel: the frontend from `frontend/` and the Django API from `backend/` (`backend/api/[...all].py` exposes the WSGI app as a Python function). Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS=.vercel.app` and `CORS_ALLOWED_ORIGIN_REGEXES` on the API project and `VITE_API_URL` on the frontend project. Alternatives:
 
 - **Backend → Render**: `backend/render.yaml` (set `CORS_ALLOWED_ORIGINS` to the frontend URL).
 - **Frontend → Vercel**: root directory `frontend`, env `VITE_API_URL=https://<api-host>/api`.

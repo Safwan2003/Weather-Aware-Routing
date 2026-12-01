@@ -1,7 +1,9 @@
-const STEPS = [
-  ["📍", "Enter origin, destination, departure and load"],
-  ["🛣️", "We build 3 truck-legal routes and sample weather at your ETA"],
-  ["🛡️", "Get the safest route plus a 48 h weather heatmap"],
+import { Icon } from "./Icon";
+
+const STEPS: ["pin" | "route" | "shield", string][] = [
+  ["pin", "Enter origin, destination, departure and load"],
+  ["route", "We build 3 truck-legal routes and sample weather at your ETA"],
+  ["shield", "Get the safest route plus a 48 h weather heatmap"],
 ];
 
 export function EmptyState() {
@@ -9,7 +11,7 @@ export function EmptyState() {
     <div className="card empty">
       {STEPS.map(([ic, t], i) => (
         <div className="step" key={t} style={{ "--i": i } as React.CSSProperties}>
-          <span>{ic}</span>
+          <span><Icon name={ic} size={22} /></span>
           <p>{t}</p>
         </div>
       ))}

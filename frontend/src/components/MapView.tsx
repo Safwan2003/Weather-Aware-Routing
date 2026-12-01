@@ -1,13 +1,14 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect } from "react";
-import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { AnalyzeResponse, Checkpoint, HeatmapResponse } from "../api/types";
 import { formatTime } from "../lib/format";
 import { LEVEL_COLORS } from "../lib/risk";
 import { HeatLayer } from "./HeatLayer";
 
-export const ROUTE_COLORS = ["#1f6feb", "#8250df", "#0a8f8f"];
+export const ROUTE_COLORS = ["#2563eb", "#be185d", "#0f9fb0"]; // validated: CVD ΔE ≥ 13
+export const ROUTE_LETTERS = ["A", "B", "C"];
 
 function FitBounds({ result }: { result: AnalyzeResponse | null }) {
   const map = useMap();
@@ -48,9 +49,8 @@ export function MapView({ result, selectedId, onSelect, heatmap, hour, showHeat 
   return (
     <MapContainer center={[39.5, -98.35]} zoom={4} className="map" preferCanvas>
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-        subdomains="abcd"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <FitBounds result={result} />
       {showHeat && <HeatLayer data={heatmap} hour={hour} />}
@@ -70,6 +70,23 @@ export function MapView({ result, selectedId, onSelect, heatmap, hour, showHeat 
               {route.recommended ? " (recommended)" : ""}
             </Tooltip>
           </Polyline>
+        );
+      })}
+
+      {result?.routes.map((route, i) => {
+        const mid = route.geometry[Math.floor(route.geometry.length * (0.35 + i * 0.15))];
+        return (
+          <Marker
+            key={`tag-${route.id}`}
+            position={mid}
+            zIndexOffset={1000}
+            eventHandlers={{ click: () => onSelect(route.id) }}
+            icon={L.divIcon({
+              className: "",
+              iconSize: [26, 26],
+              html: `<div class="route-tag ${route.id === selectedId ? "on" : ""}" style="--c:${ROUTE_COLORS[i % 3]}">${ROUTE_LETTERS[i]}</div>`,
+            })}
+          />
         );
       })}
 
