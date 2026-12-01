@@ -1,11 +1,13 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect } from "react";
-import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, Marker, ZoomControl, Polyline, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { AnalyzeResponse, Checkpoint, HeatmapResponse } from "../api/types";
 import { formatTime } from "../lib/format";
 import { LEVEL_COLORS } from "../lib/risk";
 import { HeatLayer } from "./HeatLayer";
+import { TruckLayer } from "./TruckLayer";
+import type { Hover } from "./TripStrip";
 
 export const ROUTE_COLORS = ["#2563eb", "#be185d", "#0f9fb0"]; // validated: CVD ΔE ≥ 13
 export const ROUTE_LETTERS = ["A", "B", "C"];
@@ -15,8 +17,29 @@ function FitBounds({ result }: { result: AnalyzeResponse | null }) {
   useEffect(() => {
     if (!result) return;
     const pts = result.routes.flatMap((r) => r.geometry);
-    if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [40, 40] });
+    if (pts.length) map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [50, 70], paddingBottomRight: [50, window.innerWidth < 1100 ? 300 : 250] });
   }, [map, result]);
+  return null;
+}
+
+/** Draws the recommended route in with a stroke animation when results arrive. */
+function DrawIn({ result }: { result: AnalyzeResponse | null }) {
+  useEffect(() => {
+    if (!result || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setTimeout(() => {
+      const el = document.querySelector<SVGPathElement>(".route-main.rec");
+      if (!el) return;
+      const len = el.getTotalLength();
+      el.style.transition = "none";
+      el.style.strokeDasharray = `${len}`;
+      el.style.strokeDashoffset = `${len}`;
+      void el.getBoundingClientRect();
+      el.style.transition = "stroke-dashoffset 1.8s cubic-bezier(.22,1,.36,1)";
+      el.style.strokeDashoffset = "0";
+      setTimeout(() => { el.style.strokeDasharray = ""; el.style.transition = ""; }, 1900);
+    }, 80);
+    return () => clearTimeout(t);
+  }, [result]);
   return null;
 }
 
@@ -43,16 +66,19 @@ interface Props {
   heatmap: HeatmapResponse | null;
   hour: number;
   showHeat: boolean;
+  hover: Hover | null;
 }
 
-export function MapView({ result, selectedId, onSelect, heatmap, hour, showHeat }: Props) {
+export function MapView({ result, selectedId, onSelect, heatmap, hour, showHeat, hover }: Props) {
   return (
-    <MapContainer center={[39.5, -98.35]} zoom={4} className="map" preferCanvas>
+    <MapContainer center={[39.5, -98.35]} zoom={4} className="map" zoomControl={false}>
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <FitBounds result={result} />
+      <DrawIn result={result} />
+      <ZoomControl position="topleft" />
       {showHeat && <HeatLayer data={heatmap} hour={hour} />}
 
       {result?.routes.map((route, i) => {
@@ -60,9 +86,21 @@ export function MapView({ result, selectedId, onSelect, heatmap, hour, showHeat 
         const color = ROUTE_COLORS[i % ROUTE_COLORS.length];
         return (
           <Polyline
+            key={`${route.id}-glow`}
+            positions={route.geometry}
+            interactive={false}
+            pathOptions={{ color, weight: selected ? 16 : 0, opacity: selected ? 0.22 : 0, className: "route-glow" }}
+          />
+        );
+      })}
+      {result?.routes.map((route, i) => {
+        const selected = route.id === selectedId;
+        const color = ROUTE_COLORS[i % ROUTE_COLORS.length];
+        return (
+          <Polyline
             key={route.id}
             positions={route.geometry}
-            pathOptions={{ color, weight: selected ? 6 : 4, opacity: selected ? 0.95 : 0.55, dashArray: selected ? undefined : "8 8" }}
+            pathOptions={{ color, weight: selected ? 6 : 4, opacity: selected ? 1 : 0.6, dashArray: selected ? undefined : "8 8", className: `route-main rm-${route.id}${route.recommended ? " rec" : ""}` }}
             eventHandlers={{ click: () => onSelect(route.id) }}
           >
             <Tooltip sticky>
@@ -114,13 +152,14 @@ export function MapView({ result, selectedId, onSelect, heatmap, hour, showHeat 
         }),
       )}
 
+      <TruckLayer route={result ? (result.routes.find((r) => r.id === (hover?.routeId ?? selectedId)) ?? null) : null} hover={hover} introKey={result} />
       {result &&
         ([
-          [result.origin, "Origin", "#111"],
-          [result.destination, "Destination", "#111"],
+          [result.origin, result.origin.label.split(",")[0], "#fff"],
+          [result.destination, result.destination.label.split(",")[0], "#fff"],
         ] as const).map(([p, label, c]) => (
           <CircleMarker key={label} center={[p.lat, p.lon]} radius={9} pathOptions={{ color: "#fff", weight: 3, fillColor: c, fillOpacity: 1 }}>
-            <Tooltip permanent direction="top" offset={[0, -8]}>
+            <Tooltip permanent direction="top" offset={[0, -8]} className="sign">
               {label}
             </Tooltip>
           </CircleMarker>

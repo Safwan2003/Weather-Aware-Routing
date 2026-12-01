@@ -4,7 +4,15 @@ React + Django app that generates **three route options**, samples the **weather
 
 **Live app:** https://weather-aware-routing-five.vercel.app · **API:** https://weather-routing-api-nine.vercel.app/api/health
 
-![App screenshot](docs/screenshot.png)
+![App screenshot](docs/screenshot.jpg)
+
+## Interface
+
+- **Night-dispatch look** with a dark map (and a light theme toggle), road-sign location labels and industrial display type.
+- **Waybill trip form** that collapses to a one-line summary after searching.
+- **Verdict panel**: "Take Route A", animated figures and a status stamp (Cleared / Caution / Severe / No travel).
+- **Trip Strip**: risk ribbons for all three routes on one mile scale. Hover a ribbon and a truck drives that route on the map, with ETA and weather at that mile.
+- **Corridor forecast**: a 48-hour risk timeline above the slider, so you can see when the corridor turns dangerous.
 
 ## How it works
 

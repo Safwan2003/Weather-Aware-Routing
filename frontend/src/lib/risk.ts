@@ -7,7 +7,7 @@ export const LEVEL_COLORS: Record<LevelIndex, string> = {
   1: "#e0b400",
   2: "#f08a24",
   3: "#d62f2f",
-  4: "#5b1a6e",
+  4: "#9a46c0",
 };
 
 const RGB = Object.values(LEVEL_COLORS).map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));

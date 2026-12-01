@@ -15,7 +15,7 @@ describe("format", () => {
 describe("colorAt", () => {
   it("returns palette endpoints and blends between", () => {
     expect(colorAt(0)).toEqual([46, 158, 91]);
-    expect(colorAt(4)).toEqual([91, 26, 110]);
+    expect(colorAt(4)).toEqual([154, 70, 192]);
     expect(colorAt(0.5)[0]).toBeGreaterThan(46);
     expect(colorAt(-3)).toEqual(colorAt(0));
   });

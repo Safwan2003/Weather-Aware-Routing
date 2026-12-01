@@ -16,7 +16,7 @@ export function TripForm({ onSubmit, busy }: { onSubmit: (r: AnalyzeRequest) => 
 
   return (
     <form
-      className="card form"
+      className="form waybill"
       onSubmit={(e) => {
         e.preventDefault();
         if (!valid) return;
@@ -29,6 +29,7 @@ export function TripForm({ onSubmit, busy }: { onSubmit: (r: AnalyzeRequest) => 
         });
       }}
     >
+      <div className="wb-head"><span>Waybill</span><span>Weather check</span></div>
       <PlaceInput label="Origin" value={origin} onChange={setOrigin} placeholder="City or address" />
       <PlaceInput label="Destination" value={dest} onChange={setDest} placeholder="City or address" />
       <div className="row">
