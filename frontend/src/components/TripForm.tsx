@@ -16,7 +16,6 @@ export function TripForm({ onSubmit, busy }: { onSubmit: (r: AnalyzeRequest) => 
 
   // Pre-fill a live example whose corridor has visible weather risk, unless the user already typed.
   const touched = useRef(false);
-  const [note, setNote] = useState<string | null>(null);
   const demo = useQuery({ queryKey: ["demo"], queryFn: fetchDemo, staleTime: 20 * 60_000, retry: 1 });
   useEffect(() => {
     const d = demo.data;
@@ -25,11 +24,9 @@ export function TripForm({ onSubmit, busy }: { onSubmit: (r: AnalyzeRequest) => 
     setDest({ text: d.destination, place: null });
     setLoad(String(d.load_lbs));
     if (d.departure) setDeparture(isoToLocalInput(d.departure));
-    setNote(d.note);
   }, [demo.data]);
   const markTouched = () => {
     touched.current = true;
-    setNote(null);
   };
 
   const bounds = departureBounds();
@@ -52,7 +49,6 @@ export function TripForm({ onSubmit, busy }: { onSubmit: (r: AnalyzeRequest) => 
       }}
     >
       <div className="wb-head"><span>Waybill</span><span>Weather check</span></div>
-      {note && <p className="demo-note">{note}</p>}
       <PlaceInput label="Origin" value={origin} onChange={(v) => { markTouched(); setOrigin(v); }} placeholder="City or address" />
       <PlaceInput label="Destination" value={dest} onChange={(v) => { markTouched(); setDest(v); }} placeholder="City or address" />
       <div className="row">
