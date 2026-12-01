@@ -74,3 +74,13 @@ export interface HeatmapResponse {
   hours: number;
   points: { lat: number; lon: number; levels: LevelIndex[] }[];
 }
+
+export interface DemoTrip {
+  origin: string;
+  destination: string;
+  departure: string | null;
+  load_lbs: number;
+  peak_level: string;
+  risky_hours: number;
+  note: string;
+}

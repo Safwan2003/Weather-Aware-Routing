@@ -5,6 +5,7 @@ from rest_framework.decorators import api_view, throttle_classes
 from rest_framework.response import Response
 
 from .. import analysis as svc
+from .. import demo as demo_mod
 from ..domain.risk import Level
 from ..errors import TripError
 from ..providers import geocoding
@@ -103,3 +104,16 @@ def heatmap(request):
 @api_view(["GET"])
 def health(request):
     return Response({"status": "ok"})
+
+
+@api_view(["GET"])
+@throttle_classes([GeocodeThrottle])
+def demo(request):
+    """A live example trip with visible weather risk; falls back to a fixed example on failure."""
+    try:
+        return Response(demo_mod.cached_demo())
+    except TripError:
+        fallback = demo_mod.DEFAULT
+        return Response({"origin": fallback.origin, "destination": fallback.destination, "departure": None,
+                         "load_lbs": demo_mod.DEMO_LOAD_LBS, "peak_level": "Low", "risky_hours": 0,
+                         "note": "Example trip."})

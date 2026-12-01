@@ -7,4 +7,5 @@ urlpatterns = [
     path("geocode", views.geocode),
     path("analyze", views.analyze),
     path("heatmap", views.heatmap),
+    path("demo", views.demo),
 ]

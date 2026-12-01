@@ -47,3 +47,8 @@ export function formatTimeTz(iso: string): string {
     weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
   });
 }
+
+/** ISO instant -> `<input type="datetime-local">` value in the browser's time zone. */
+export function isoToLocalInput(iso: string): string {
+  return toInput(new Date(iso));
+}

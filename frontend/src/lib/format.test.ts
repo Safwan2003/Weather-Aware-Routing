@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { colorAt } from "./risk";
-import { defaultDeparture, departureBounds, formatDuration } from "./format";
+import { defaultDeparture, departureBounds, formatDuration, isoToLocalInput } from "./format";
 
 describe("format", () => {
   it("formats durations", () => {
@@ -17,6 +17,13 @@ describe("departureBounds", () => {
     const b = departureBounds(new Date(2026, 11, 1, 10, 25));
     expect(b.min).toBe("2026-12-01T10:00");
     expect(b.max).toBe("2026-12-15T10:25");
+  });
+});
+
+describe("isoToLocalInput", () => {
+  it("round-trips through the browser's local time", () => {
+    const d = new Date(2026, 11, 2, 17, 0);
+    expect(isoToLocalInput(d.toISOString())).toBe("2026-12-02T17:00");
   });
 });
 

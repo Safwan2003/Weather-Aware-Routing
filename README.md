@@ -4,6 +4,12 @@ React + Django app that generates **three truck-restricted route options**, samp
 
 **Live app:** https://weather-aware-routing-five.vercel.app · **API health:** https://weather-routing-api-nine.vercel.app/api/health
 
+## Live example with real weather risk
+
+When the page opens, the form is pre-filled with a **live example**: the backend scans ten winter freight corridors, picks the one with the most weather risk in the next 48 hours, and suggests a departure time that drives the truck through it (`GET /api/demo`, cached for 20 minutes). Press **Find safest route** to see every feature working: risk stamp, a blocked fastest route, a safer recommendation, coloured ribbons and a lively heatmap. Edit any field and the example stops overriding your input. If the weather is calm everywhere it falls back to Los Angeles to Las Vegas.
+
+The screenshots below show that example (Los Angeles to Las Vegas, 42,000 lb).
+
 ## Screenshots
 
 ### Desktop
@@ -88,11 +94,11 @@ backend/                  Django + DRF (stateless, no database)
     providers/            I/O: routing (Valhalla/OSRM) · weather (Open-Meteo) · geocoding (Nominatim)
     api/                  serializers · views · error handler
     analysis.py           orchestrator
-    tests/                49 tests (threshold edges, ETA, ranking, polyline parsing, retry, rate limits, API)
+    tests/                53 tests (threshold edges, ETA, ranking, polyline parsing, retry, rate limits, demo picker, API)
 frontend/                 React 18 + TypeScript + Vite + Leaflet
   src/components/         TripForm · MapView · HeatLayer · TruckLayer · Verdict · TripStrip · ForecastSlider · …
   src/hooks/              useSheet (bottom sheet) · useCountUp · useDebounced
-  src/lib/                risk colours · route helpers · formatting (8 tests)
+  src/lib/                risk colours · route helpers · formatting (9 tests)
 docs/                     requirement.md · research.md · plan.md · audit.md · assignment.pdf · screenshots
 ```
 
@@ -103,7 +109,7 @@ docs/                     requirement.md · research.md · plan.md · audit.md �
 cd backend && python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 DJANGO_DEBUG=1 python manage.py runserver
-DJANGO_DEBUG=1 python manage.py test          # 49 tests
+DJANGO_DEBUG=1 python manage.py test          # 53 tests
 
 # frontend (http://localhost:5173, proxies /api to :8000)
 cd frontend && npm install && npm run dev
@@ -119,6 +125,7 @@ No API keys are needed: Valhalla, OSRM, Open-Meteo and Nominatim are free public
 | `POST /api/analyze` | `{origin, destination, departure, load_lbs, interval_miles}` → routes, checkpoints, summaries, recommendation, routing profile, corridor points |
 | `POST /api/heatmap` | `{points, start, load_lbs}` → risk level (0–4) per point for 49 hours |
 | `GET /api/geocode?q=` | Place autocomplete |
+| `GET /api/demo` | A live example trip on the corridor with the most forecast weather risk |
 | `GET /api/health` | Health check |
 
 `origin`/`destination` accept `"Chicago, IL"` or `{lat, lon, label}`. Errors are `{ "error": "…" }` with 400 (validation), 422 (no route / forecast out of range / unknown place) or 502 (upstream failure).

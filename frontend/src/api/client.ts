@@ -1,4 +1,4 @@
-import type { AnalyzeRequest, AnalyzeResponse, HeatmapRequest, HeatmapResponse, Place } from "./types";
+import type { AnalyzeRequest, AnalyzeResponse, DemoTrip, HeatmapRequest, HeatmapResponse, Place } from "./types";
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") || "/api";
 
@@ -24,3 +24,4 @@ export const analyze = (req: AnalyzeRequest) => post<AnalyzeResponse>("/analyze"
 export const fetchHeatmap = (req: HeatmapRequest) => post<HeatmapResponse>("/heatmap", req);
 export const geocode = (q: string, signal?: AbortSignal) =>
   request<Place[]>(`/geocode?q=${encodeURIComponent(q)}`, { signal });
+export const fetchDemo = () => request<DemoTrip>("/demo");
