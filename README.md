@@ -48,16 +48,16 @@ sequenceDiagram
     participant Router as Valhalla (truck) / OSRM
     participant Meteo as Open-Meteo
     UI->>API: analyze(origin, dest, departure, load, interval)
-    API->>Router: truck alternatives (+ via-point routes if < 3)
+    API->>Router: truck alternatives (plus via-point routes when fewer than 3)
     Router-->>API: geometry + cumulative distance/time
-    API->>API: checkpoints every k miles, ETA = departure + time at mile
+    API->>API: checkpoints every k miles, ETA is departure plus time at that mile
     API->>Meteo: batched request for all checkpoints
     Meteo-->>API: hourly series
-    API->>API: weather at ETA hour → risk level → summary → rank
+    API->>API: weather at ETA hour, then risk level, summary and rank
     API-->>UI: routes, checkpoints, recommendation
     UI->>API: heatmap(corridor points)
-    API-->>UI: points × 49 hours risk matrix
-    Note over UI: slider only picks a column — no network while dragging
+    API-->>UI: points by 49 hours risk matrix
+    Note over UI: the slider only picks a column, so there is no network call while dragging
 ```
 
 ### Risk and recommendation
@@ -67,9 +67,9 @@ flowchart TD
     A[Checkpoint weather at ETA] --> B[Classify wind / rain / snow<br/>Low · Moderate · High · Severe · No Travel]
     B --> C[Take the worst]
     C --> D{Load rules}
-    D -->|wind ≥ 55| NT[No Travel]
-    D -->|wind 45–54 and load > 30,000 lb| NT
-    D -->|wind 35–44 and load > 40,000 lb| SV[at least Severe]
+    D -->|wind 55 mph or more| NT[No Travel]
+    D -->|wind 45 to 54 mph and load over 30,000 lb| NT
+    D -->|wind 35 to 44 mph and load over 40,000 lb| SV[at least Severe]
     D -->|otherwise| E[keep level]
 ```
 

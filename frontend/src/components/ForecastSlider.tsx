@@ -25,6 +25,10 @@ export function ForecastSlider({ start, hours, value, onChange, loading, data }:
   };
   // worst level anywhere in the corridor, per forecast hour
   const worst = data ? Array.from({ length: hours }, (_, h) => Math.max(...data.points.map((p) => p.levels[h]))) as (0 | 1 | 2 | 3 | 4)[] : [];
+  const total = data?.points.length ?? 0;
+  const nowWorst = worst[local] ?? 0;
+  const atWorst = data ? data.points.filter((p) => p.levels[local] === nowWorst).length : 0;
+  const summary = !data ? "" : nowWorst === 0 ? "Clear across the corridor" : `${LEVELS[nowWorst]} at ${atWorst} of ${total} sample points`;
   const at = new Date(new Date(start).getTime() + local * 3_600_000).toISOString();
 
   return (
@@ -33,6 +37,13 @@ export function ForecastSlider({ start, hours, value, onChange, loading, data }:
         <strong>Forecast hour +{local}</strong>
         <span>{loading ? "Loading forecast…" : formatTime(at)}</span>
       </div>
+      {data && (
+        <p className="f-summary">
+          <i style={{ background: LEVEL_COLORS[nowWorst] }} />
+          {summary}
+        </p>
+      )}
+      {worst.length > 0 && <p className="f-caption">Worst risk anywhere on the corridor, hour by hour</p>}
       {worst.length > 0 && (
         <div className="timeline" role="img" aria-label="Worst corridor risk for each forecast hour">
           {worst.map((lv, h) => (
@@ -52,8 +63,13 @@ export function ForecastSlider({ start, hours, value, onChange, loading, data }:
       />
       <div className="slider-scale">
         {[0, 12, 24, 36, 48].map((h) => (
-          <span key={h}>{h}h</span>
+          <span key={h}>+{h}h</span>
         ))}
+      </div>
+      <div className="heat-key" aria-label="Heat colour key">
+        <span>Heat colour: Low</span>
+        <i style={{ background: `linear-gradient(90deg, ${Object.values(LEVEL_COLORS).join(", ")})` }} />
+        <span>No Travel</span>
       </div>
     </div>
   );

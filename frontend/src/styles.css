@@ -301,3 +301,15 @@ th { background: transparent; -webkit-backdrop-filter: blur(10px); backdrop-filt
 }
 html, body { overscroll-behavior: none; }
 .side > * { flex-shrink: 0; }
+
+/* legend + forecast key */
+.legend-title { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; align-self: center; }
+.legend-note { flex-basis: 100%; font: 400 10.5px var(--mono); color: var(--muted); }
+.f-summary { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 600 12.5px var(--mono); }
+.f-summary i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.f-caption { margin: 0 0 4px; font: 400 10.5px var(--mono); color: var(--muted); }
+.heat-key { display: flex; align-items: center; gap: 8px; margin-top: 8px; font: 400 10.5px var(--mono); color: var(--muted); }
+.heat-key i { flex: 1; height: 8px; border-radius: 4px; }
+@media (max-width: 860px) { .legend-note { display: none; } .legend-title { display: none; } }
+@media (min-width: 861px) { .legend { max-width: 372px; border-radius: 16px; gap: 6px 12px; } .legend-note { line-height: 1.35; } }
+@media (min-width: 861px) { .legend { max-width: 460px; } .leaflet-top.leaflet-right { margin-top: 84px; } }

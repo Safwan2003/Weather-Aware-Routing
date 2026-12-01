@@ -116,7 +116,9 @@ class RiskHeat extends L.Layer {
         img.data[o] = rr;
         img.data[o + 1] = gg;
         img.data[o + 2] = bb;
-        img.data[o + 3] = Math.round(Math.min(1, wSum * 1.4) * 150);
+        // Low is drawn faintly so Moderate and above stand out; alpha rises with the level.
+        const avg = vSum / wSum;
+        img.data[o + 3] = Math.round(Math.min(1, wSum * 1.4) * (62 + avg * 48));
       }
     }
     bctx.putImageData(img, 0, 0);
